@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>History &amp; Geography Interactive Quiz</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & Merriweather -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:wght@400;700;900&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet.js CSS & JS for Google Earth–style satellite map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Merriweather', 'Georgia', 'serif']
+          },
+          colors: {
+            parchment: '#faf6ee',
+            cream: '#f3ece0',
+            ink: '#292524',
+            warmborder: '#dfd3bc',
+            amberaccent: '#b45309',
+            navy: '#1e293b'
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #f3ece0;
+      background-image:
+        radial-gradient(at 0% 0%, rgba(180, 83, 9, 0.06) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(30, 41, 59, 0.06) 0px, transparent 50%);
+      color: #292524;
+      min-height: 100vh;
+    }
+
+    /* Smooth Screen Transitions */
+    .screen {
+      display: none;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+
+    .screen.active {
+      display: block;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Archival Card */
+    .archival-card {
+      background: #faf6ee;
+      border: 1px solid #dfd3bc;
+      box-shadow: 0 10px 30px -10px rgba(41, 37, 36, 0.12), 0 2px 6px rgba(41, 37, 36, 0.05);
+    }
+
+    /* Leaflet Satellite Container */
+    #satellite-map {
+      width: 100%;
+      height: 520px;
+      background: linear-gradient(160deg, #0b2540 0%, #10375c 55%, #081c30 100%);
+      z-index: 1;
+    }
+
+    @media (max-width: 640px) {
+      #satellite-map {
+        height: 400px;
+      }
+    }
+
+    /* Hide default Leaflet controls so we use our dark-glass HUD */
+    .leaflet-control-zoom {
+      display: none !important;
+    }
+
+    .leaflet-container {
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    /* Pulsing red animation for wrong region click */
+    @keyframes pulseWrongPath {
+      0%, 100% { fill-opacity: 0.45; }
+      50% { fill-opacity: 0.85; }
+    }
+
+    .leaflet-wrong-pulse {
+      animation: pulseWrongPath 0.45s ease 2;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased">
+
+  <!-- Main App Wrapper -->
+  <div class="max-w-5xl mx-auto px-4 py-6 sm:py-10">
+
+    <!-- Top Brand Header -->
+    <header class="text-center mb-6 sm:mb-8">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-cream border border-warmborder text-xs font-semibold tracking-wider uppercase text-amberaccent mb-3">
+        <span>Interactive Study Suite</span>
+      </div>
+      <h1 class="font-serif text-3xl sm:text-4xl font-black text-navy tracking-tight">
+        History &amp; Geography Interactive Quiz
+      </h1>
+      <p class="text-sm sm:text-base text-stone-600 mt-2 max-w-2xl mx-auto">
+        Explore the Caribbean &amp; Central America via satellite imagery and test your knowledge of the Louisiana Purchase and the Oregon Trail.
+      </p>
+    </header>
+
+    <!-- =================================================================== -->
+    <!-- SCREEN 1: MAIN MENU                                                 -->
+    <!-- =================================================================== -->
+    <section id="screen-menu" class="screen active">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+
+        <!-- Card 1: Map Quiz -->
+        <button
+          id="btn-start-map"
+          type="button"
+          class="archival-card group rounded-3xl p-7 sm:p-8 text-left transition-all duration-200 hover:-translate-y-1 hover:border-amberaccent/60 hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-amberaccent cursor-pointer flex flex-col justify-between"
+        >
+          <div>
+            <div class="w-14 h-14 rounded-2xl bg-navy text-parchment flex items-center justify-center mb-5 shadow-md group-hover:bg-amberaccent transition-colors">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+              </svg>
+            </div>
+            <h2 class="font-serif text-2xl font-bold text-navy mb-2">Map Quiz</h2>
+            <p class="text-stone-600 text-sm sm:text-base leading-relaxed">
+              Identify <strong>9 regions</strong> on a realistic, label-free satellite map of Florida, the Caribbean, Central America, and northern South America.
+            </p>
+          </div>
+          <div class="mt-6 flex items-center justify-between pt-4 border-t border-warmborder/80">
+            <span class="text-xs font-semibold uppercase tracking-wider text-stone-500">9 Satellite Regions</span>
+            <span class="inline-flex items-center gap-1.5 text-sm font-bold text-amberaccent group-hover:translate-x-1 transition-transform">
+              Start Map Quiz
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+              </svg>
+            </span>
+          </div>
+        </button>
+
+        <!-- Card 2: Multiple Choice Quiz -->
+        <button
+          id="btn-start-mc"
+          type="button"
+          class="archival-card group rounded-3xl p-7 sm:p-8 text-left transition-all duration-200 hover:-translate-y-1 hover:border-amberaccent/60 hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-amberaccent cursor-pointer flex flex-col justify-between"
+        >
+          <div>
+            <div class="w-14 h-14 rounded-2xl bg-amberaccent text-parchment flex items-center justify-center mb-5 shadow-md group-hover:bg-navy transition-colors">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+              </svg>
+            </div>
+            <h2 class="font-serif text-2xl font-bold text-navy mb-2">Multiple Choice</h2>
+            <p class="text-stone-600 text-sm sm:text-base leading-relaxed">
+              Answer <strong>15 questions</strong> covering the Haitian Revolution, the Louisiana Purchase, the Corps of Discovery, and the Oregon Trail.
+            </p>
+          </div>
+          <div class="mt-6 flex items-center justify-between pt-4 border-t border-warmborder/80">
+            <span class="text-xs font-semibold uppercase tracking-wider text-stone-500">15 History Questions</span>
+            <span class="inline-flex items-center gap-1.5 text-sm font-bold text-amberaccent group-hover:translate-x-1 transition-transform">
+              Start Multiple Choice
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+              </svg>
+            </span>
+          </div>
+        </button>
+
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SCREEN 2: SATELLITE MAP QUIZ                                        -->
+    <!-- =================================================================== -->
+    <section id="screen-map" class="screen">
+      <div class="archival-card rounded-3xl p-4 sm:p-6">
+
+        <!-- Top Controls & Progress -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <button
+            type="button"
+            class="btn-back-menu inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cream hover:bg-warmborder/50 border border-warmborder text-sm font-semibold text-navy transition-colors cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+            Main Menu
+          </button>
+
+          <div class="flex items-center gap-4 text-sm font-semibold text-stone-600">
+            <span id="map-progress-text">Region 1 of 9</span>
+            <span class="px-3 py-1 rounded-full bg-navy text-parchment">
+              Score: <span id="map-score-text">0</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="w-full h-2.5 bg-cream rounded-full overflow-hidden border border-warmborder/70 mb-4">
+          <div id="map-progress-bar" class="h-full bg-amberaccent transition-all duration-300" style="width: 11%;"></div>
+        </div>
+
+        <!-- Current Target Prompt -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-cream/80 border border-warmborder rounded-2xl px-5 py-3.5 mb-4">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-stone-500">Find on the Satellite Map:</p>
+            <h2 id="map-target-name" class="font-serif text-2xl sm:text-3xl font-bold text-navy">Cuba</h2>
+          </div>
+          <div id="map-feedback" class="text-sm font-semibold min-h-[24px] sm:text-right text-stone-600">
+            Click or tap the matching region.
+          </div>
+        </div>
+
+        <!-- Non-blocking tile error banner (hidden unless tiles fail) -->
+        <div id="map-tile-warning" class="hidden mb-3 px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm font-medium">
+          Satellite imagery tiles could not be loaded (offline or blocked network). The interactive coastline shapes and quiz are still fully playable!
+        </div>
+
+        <!-- Satellite Map Wrapper with Dark-Glass HUD -->
+        <div class="relative rounded-2xl overflow-hidden border-2 border-warmborder shadow-inner">
+          <div id="satellite-map"></div>
+
+          <!-- Dark-Glass Floating Controls (Zoom +, Zoom -, Reset) -->
+          <div class="absolute top-3 right-3 z-[500] flex flex-col gap-1.5">
+            <button id="btn-map-zoom-in" type="button" title="Zoom in" class="w-9 h-9 rounded-xl bg-slate-900/80 hover:bg-slate-900 text-parchment backdrop-blur-md border border-white/20 font-bold text-lg leading-none flex items-center justify-center shadow-lg cursor-pointer">+</button>
+            <button id="btn-map-zoom-out" type="button" title="Zoom out" class="w-9 h-9 rounded-xl bg-slate-900/80 hover:bg-slate-900 text-parchment backdrop-blur-md border border-white/20 font-bold text-lg leading-none flex items-center justify-center shadow-lg cursor-pointer">&minus;</button>
+            <button id="btn-map-reset" type="button" title="Reset view" class="w-9 h-9 rounded-xl bg-slate-900/80 hover:bg-slate-900 text-parchment backdrop-blur-md border border-white/20 text-sm font-semibold flex items-center justify-center shadow-lg cursor-pointer">&#8634;</button>
+          </div>
+
+          <!-- Dark-Glass Floating Cursor Coordinates Readout -->
+          <div class="absolute bottom-3 left-3 z-[500] px-3 py-1.5 rounded-xl bg-slate-900/75 backdrop-blur-md border border-white/15 text-parchment text-xs font-mono shadow-lg pointer-events-none">
+            <span id="map-coords">17.50° N, 75.00° W</span>
+          </div>
+        </div>
+
+        <p class="text-xs text-stone-500 mt-3 text-center">
+          Tip: Hover over landmasses to preview boundaries. Use <strong>+ / &minus;</strong> or scroll to zoom in on smaller islands like Puerto Rico and Jamaica.
+        </p>
+
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SCREEN 3: MULTIPLE CHOICE QUIZ                                      -->
+    <!-- =================================================================== -->
+    <section id="screen-mc" class="screen">
+      <div class="archival-card rounded-3xl p-5 sm:p-8 max-w-3xl mx-auto">
+
+        <!-- Top Controls & Progress -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <button
+            type="button"
+            class="btn-back-menu inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cream hover:bg-warmborder/50 border border-warmborder text-sm font-semibold text-navy transition-colors cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+            Main Menu
+          </button>
+
+          <div class="flex items-center gap-4 text-sm font-semibold text-stone-600">
+            <span id="mc-progress-text">Question 1 of 15</span>
+            <span class="px-3 py-1 rounded-full bg-navy text-parchment">
+              Score: <span id="mc-score-text">0</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="w-full h-2.5 bg-cream rounded-full overflow-hidden border border-warmborder/70 mb-6">
+          <div id="mc-progress-bar" class="h-full bg-amberaccent transition-all duration-300" style="width: 6.6%;"></div>
+        </div>
+
+        <!-- Question Text -->
+        <h2 id="mc-question-text" class="font-serif text-xl sm:text-2xl font-bold text-navy leading-snug mb-6">
+          Loading question...
+        </h2>
+
+        <!-- Options Container -->
+        <div id="mc-options-container" class="flex flex-col gap-3 mb-6"></div>
+
+        <!-- Feedback & Next Button -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-warmborder/80">
+          <div id="mc-feedback" class="text-sm font-semibold min-h-[24px] text-stone-600">
+            Select an answer above.
+          </div>
+          <button
+            id="btn-mc-next"
+            type="button"
+            class="hidden px-6 py-2.5 rounded-xl bg-navy hover:bg-amberaccent text-parchment font-semibold text-sm transition-colors cursor-pointer shadow-sm"
+          >
+            Next Question &rarr;
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SCREEN 4: RESULTS SCREEN                                            -->
+    <!-- =================================================================== -->
+    <section id="screen-results" class="screen">
+      <div class="archival-card rounded-3xl p-8 sm:p-10 max-w-xl mx-auto text-center">
+        <div class="w-16 h-16 rounded-full bg-amberaccent/15 text-amberaccent flex items-center justify-center mx-auto mb-4">
+          <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+
+        <p id="results-mode-label" class="text-xs font-semibold uppercase tracking-widest text-amberaccent mb-2">Quiz Complete</p>
+        <h2 class="font-serif text-3xl sm:text-4xl font-black text-navy mb-2">
+          <span id="results-score-fraction">0 / 0</span>
+        </h2>
+        <p class="text-xl font-bold text-stone-700 mb-3">
+          <span id="results-percentage">0%</span> Accuracy
+        </p>
+        <p id="results-message" class="text-stone-600 text-sm sm:text-base mb-8 leading-relaxed">
+          Great work exploring history and geography!
+        </p>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <button
+            id="btn-play-again"
+            type="button"
+            class="w-full sm:w-auto px-6 py-3 rounded-xl bg-amberaccent hover:bg-amber-800 text-parchment font-semibold text-sm transition-colors cursor-pointer shadow-sm"
+          >
+            Play Again
+          </button>
+          <button
+            type="button"
+            class="btn-back-menu w-full sm:w-auto px-6 py-3 rounded-xl bg-cream hover:bg-warmborder/60 border border-warmborder text-navy font-semibold text-sm transition-colors cursor-pointer"
+          >
+            Back to Main Menu
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // UTILITY FUNCTIONS & SCREEN NAVIGATION
+    // =========================================================================
+    let lastQuizMode = 'map';
+
+    function shuffleArray(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function showScreen(screenId) {
+      document.querySelectorAll('.screen').forEach((el) => {
+        el.classList.remove('active');
+      });
+      const target = document.getElementById(screenId);
+      if (target) {
+        target.classList.add('active');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showResults(mode, score, total) {
+      lastQuizMode = mode;
+      const pct = Math.round((score / total) * 100);
+      document.getElementById('results-mode-label').textContent =
+        mode === 'map' ? 'Satellite Map Quiz Complete' : 'Multiple Choice Quiz Complete';
+      document.getElementById('results-score-fraction').textContent = `${score} / ${total}`;
+      document.getElementById('results-percentage').textContent = `${pct}%`;
+
+      let msg = 'Keep practicing—every run strengthens your recall!';
+      if (pct === 100) msg = 'Perfect score! You mastered every single item like a seasoned historian and cartographer.';
+      else if (pct >= 80) msg = 'Excellent work! You have a strong command of this material.';
+      else if (pct >= 60) msg = 'Solid effort! Review the ones you missed and give it another try.';
+      document.getElementById('results-message').textContent = msg;
+
+      showScreen('screen-results');
+    }
+
+    // =========================================================================
+    // INLINE GEOJSON POLYGONS FOR THE 9 TARGET REGIONS (NO EXTERNAL FETCHES)
+    // Coordinates are [longitude, latitude]
+    // =========================================================================
+    const INLINE_REGIONS = [
+      {
+        name: 'Florida',
+        type: 'Polygon',
+        coordinates: [[
+          [-87.6, 30.8], [-85.0, 31.0], [-82.2, 30.7], [-81.4, 30.7],
+          [-81.2, 29.5], [-80.5, 28.0], [-80.0, 26.5], [-80.1, 25.1],
+          [-80.8, 25.1], [-81.7, 25.9], [-82.2, 26.9], [-82.8, 27.9],
+          [-82.8, 29.0], [-83.8, 29.9], [-85.3, 29.7], [-87.5, 30.3], [-87.6, 30.8]
+        ]]
+      },
+      {
+        name: 'Cuba',
+        type: 'Polygon',
+        coordinates: [[
+          [-84.9, 21.8], [-84.0, 22.8], [-82.4, 23.2], [-80.5, 23.1],
+          [-78.5, 22.5], [-76.5, 21.3], [-74.1, 20.2], [-74.4, 19.9],
+          [-77.0, 19.8], [-78.1, 20.6], [-80.2, 21.7], [-81.8, 22.0],
+          [-83.2, 22.0], [-84.9, 21.8]
+        ]]
+      },
+      {
+        name: 'Jamaica',
+        type: 'Polygon',
+        hitCircle: { center: [18.12, -77.30], radius: 75000 },
+        coordinates: [[
+          [-78.37, 18.27], [-77.80, 18.52], [-76.85, 18.42], [-76.19, 17.92],
+          [-76.95, 17.75], [-77.95, 17.85], [-78.37, 18.27]
+        ]]
+      },
+      {
+        name: 'Haiti',
+        type: 'Polygon',
+        coordinates: [[
+          [-74.45, 18.20], [-74.15, 18.65], [-72.75, 18.55], [-73.45, 19.92],
+          [-72.25, 19.80], [-71.70, 19.65], [-71.75, 18.85], [-71.70, 18.03],
+          [-72.50, 18.15], [-73.80, 18.10], [-74.45, 18.20]
+        ]]
+      },
+      {
+        name: 'Dominican Republic',
+        type: 'Polygon',
+        coordinates: [[
+          [-71.70, 19.65], [-70.20, 19.85], [-69.25, 19.30], [-68.32, 18.62],
+          [-68.60, 18.20], [-69.95, 18.40], [-70.65, 18.20], [-71.35, 17.65],
+          [-71.70, 18.03], [-71.75, 18.85], [-71.70, 19.65]
+        ]]
+      },
+      {
+        name: 'Puerto Rico',
+        type: 'Polygon',
+        hitCircle: { center: [18.22, -66.48], radius: 68000 },
+        coordinates: [[
+          [-67.26, 18.48], [-66.50, 18.52], [-65.62, 18.38], [-65.72, 17.95],
+          [-66.55, 17.92], [-67.22, 17.96], [-67.26, 18.48]
+        ]]
+      },
+      {
+        name: 'Panama',
+        type: 'Polygon',
+        coordinates: [[
+          [-82.95, 8.05], [-82.55, 9.60], [-81.50, 9.10], [-80.40, 9.25],
+          [-79.35, 9.55], [-78.20, 9.20], [-77.35, 8.65], [-77.65, 7.65],
+          [-78.25, 7.95], [-79.25, 8.75], [-80.15, 8.15], [-80.85, 7.25],
+          [-81.90, 7.65], [-82.95, 8.05]
+        ]]
+      },
+      {
+        name: 'Colombia',
+        type: 'Polygon',
+        coordinates: [[
+          [-77.35, 8.65], [-75.50, 10.60], [-73.50, 11.40], [-71.30, 12.25],
+          [-72.00, 11.00], [-72.80, 9.20], [-72.20, 7.20], [-70.20, 6.95],
+          [-67.50, 6.10], [-66.85, 1.25], [-70.00, -0.50], [-70.00, -4.20],
+          [-73.50, -2.50], [-75.50, 0.20], [-78.80, 1.45], [-77.40, 4.00],
+          [-77.65, 7.65], [-77.35, 8.65]
+        ]]
+      },
+      {
+        name: 'Venezuela',
+        type: 'Polygon',
+        coordinates: [[
+          [-71.30, 12.25], [-69.50, 11.80], [-67.50, 10.60], [-64.50, 10.60],
+          [-61.80, 10.50], [-60.50, 8.70], [-59.80, 7.50], [-61.20, 5.20],
+          [-64.50, 3.80], [-66.85, 1.25], [-67.50, 6.10], [-70.20, 6.95],
+          [-72.20, 7.20], [-72.80, 9.20], [-72.00, 11.00], [-71.30, 12.25]
+        ]]
+      }
+    ];
+
+    // =========================================================================
+    // SATELLITE MAP QUIZ STATE & LOGIC (Leaflet + Esri World Imagery)
+    // =========================================================================
+    const MAP_DEFAULT_CENTER = [17.5, -75.0];
+    const MAP_DEFAULT_ZOOM = 5;
+
+    let leafletMap = null;
+    let regionLayers = {};
+    let mapQueue = [];
+    let mapIndex = 0;
+    let mapScore = 0;
+    let mapLocked = false;
+    let mapTimeout = null;
+    let tileErrorShown = false;
+
+    const mapTargetNameEl = document.getElementById('map-target-name');
+    const mapProgressTextEl = document.getElementById('map-progress-text');
+    const mapScoreTextEl = document.getElementById('map-score-text');
+    const mapProgressBarEl = document.getElementById('map-progress-bar');
+    const mapFeedbackEl = document.getElementById('map-feedback');
+    const mapCoordsEl = document.getElementById('map-coords');
+    const mapTileWarningEl = document.getElementById('map-tile-warning');
+
+    const STYLE_DEFAULT = {
+      color: 'rgba(255, 255, 255, 0.35)',
+      weight: 1.5,
+      fillColor: '#ffffff',
+      fillOpacity: 0.04
+    };
+
+    const STYLE_HOVER = {
+      color: '#fbbf24',
+      weight: 2.5,
+      fillColor: '#fbbf24',
+      fillOpacity: 0.28
+    };
+
+    const STYLE_CORRECT = {
+      color: '#10b981',
+      weight: 2.8,
+      fillColor: '#10b981',
+      fillOpacity: 0.52
+    };
+
+    const STYLE_WRONG = {
+      color: '#f43f5e',
+      weight: 3,
+      fillColor: '#f43f5e',
+      fillOpacity: 0.55
+    };
+
+    function initSatelliteMap() {
+      if (leafletMap) return;
+
+      try {
+        if (typeof L === 'undefined') {
+          mapTileWarningEl.classList.remove('hidden');
+          return;
+        }
+
+        leafletMap = L.map('satellite-map', {
+          center: MAP_DEFAULT_CENTER,
+          zoom: MAP_DEFAULT_ZOOM,
+          minZoom: 3,
+          maxZoom: 10,
+          zoomControl: false,
+          attributionControl: true
+        });
+
+        // Esri World Imagery (no labels!)
+        const esriLayer = L.tileLayer(
+          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+          {
+            attribution: 'Tiles &copy; Esri',
+            maxZoom: 18
+          }
+        );
+
+        esriLayer.on('tileerror', () => {
+          if (!tileErrorShown) {
+            tileErrorShown = true;
+            mapTileWarningEl.classList.remove('hidden');
+          }
+        });
+
+        esriLayer.addTo(leafletMap);
+
+        // Live cursor coordinates readout
+        leafletMap.on('mousemove', (e) => {
+          const lat = e.latlng.lat;
+          const lng = e.latlng.lng;
+          const latDir = lat >= 0 ? 'N' : 'S';
+          const lngDir = lng >= 0 ? 'E' : 'W';
+          mapCoordsEl.textContent = `${Math.abs(lat).toFixed(2)}° ${latDir}, ${Math.abs(lng).toFixed(2)}° ${lngDir}`;
+        });
+
+        // Render inline GeoJSON polygons + generous hit circles for small islands
+        INLINE_REGIONS.forEach((region) => {
+          const feature = {
+            type: 'Feature',
+            properties: { name: region.name },
+            geometry: {
+              type: region.type,
+              coordinates: region.coordinates
+            }
+          };
+
+          const polyLayer = L.geoJSON(feature, {
+            style: () => STYLE_DEFAULT
+          }).addTo(leafletMap);
+
+          regionLayers[region.name] = {
+            layer: polyLayer,
+            solved: false
+          };
+
+          const bindEvents = (targetLayer) => {
+            targetLayer.on('mouseover', () => {
+              if (!mapLocked && !regionLayers[region.name].solved) {
+                polyLayer.setStyle(STYLE_HOVER);
+              }
+            });
+            targetLayer.on('mouseout', () => {
+              if (!regionLayers[region.name].solved) {
+                polyLayer.setStyle(STYLE_DEFAULT);
+              }
+            });
+            targetLayer.on('click', () => handleMapRegionClick(region.name));
+          };
+
+          bindEvents(polyLayer);
+
+          // Generous invisible click/tap circle for Puerto Rico & Jamaica
+          if (region.hitCircle) {
+            const hit = L.circle(region.hitCircle.center, {
+              radius: region.hitCircle.radius,
+              color: 'transparent',
+              fillColor: 'transparent',
+              fillOpacity: 0,
+              opacity: 0,
+              weight: 0
+            }).addTo(leafletMap);
+            bindEvents(hit);
+          }
+        });
+      } catch (err) {
+        console.error('Map initialization error:', err);
+        mapTileWarningEl.classList.remove('hidden');
+      }
+    }
+
+    function startMapQuiz() {
+      if (mapTimeout) clearTimeout(mapTimeout);
+      mapQueue = shuffleArray(INLINE_REGIONS.map((r) => r.name));
+      mapIndex = 0;
+      mapScore = 0;
+      mapLocked = false;
+
+      showScreen('screen-map');
+      initSatelliteMap();
+
+      // Ensure Leaflet renders tiles properly after screen becomes visible
+      setTimeout(() => {
+        if (leafletMap) {
+          leafletMap.invalidateSize();
+          leafletMap.setView(MAP_DEFAULT_CENTER, MAP_DEFAULT_ZOOM);
+        }
+      }, 120);
+
+      // Reset all polygon styles
+      Object.keys(regionLayers).forEach((name) => {
+        regionLayers[name].solved = false;
+        regionLayers[name].layer.setStyle(STYLE_DEFAULT);
+      });
+
+      updateMapUI();
+    }
+
+    function updateMapUI() {
+      if (mapIndex >= mapQueue.length) {
+        showResults('map', mapScore, mapQueue.length);
+        return;
+      }
+      mapTargetNameEl.textContent = mapQueue[mapIndex];
+      mapProgressTextEl.textContent = `Region ${mapIndex + 1} of ${mapQueue.length}`;
+      mapScoreTextEl.textContent = String(mapScore);
+      mapProgressBarEl.style.width = `${((mapIndex + 1) / mapQueue.length) * 100}%`;
+      mapFeedbackEl.textContent = 'Click or tap the matching region.';
+      mapFeedbackEl.className = 'text-sm font-semibold min-h-[24px] sm:text-right text-stone-600';
+    }
+
+    function handleMapRegionClick(clickedName) {
+      if (mapLocked || mapIndex >= mapQueue.length) return;
+      const targetName = mapQueue[mapIndex];
+      const clickedObj = regionLayers[clickedName];
+      if (!clickedObj || clickedObj.solved) return;
+
+      mapLocked = true;
+
+      if (clickedName === targetName) {
+        mapScore++;
+        clickedObj.solved = true;
+        clickedObj.layer.setStyle(STYLE_CORRECT);
+        mapScoreTextEl.textContent = String(mapScore);
+        mapFeedbackEl.textContent = `Correct! That is ${targetName}.`;
+        mapFeedbackEl.className = 'text-sm font-bold min-h-[24px] sm:text-right text-emerald-700';
+      } else {
+        clickedObj.layer.setStyle(STYLE_WRONG);
+        mapFeedbackEl.textContent = `Not quite—you clicked ${clickedName}.`;
+        mapFeedbackEl.className = 'text-sm font-bold min-h-[24px] sm:text-right text-rose-700';
+
+        // Highlight the correct region in green after brief pulse
+        if (regionLayers[targetName]) {
+          regionLayers[targetName].layer.setStyle(STYLE_CORRECT);
+        }
+      }
+
+      mapTimeout = setTimeout(() => {
+        if (clickedName !== targetName) {
+          clickedObj.layer.setStyle(STYLE_DEFAULT);
+          if (regionLayers[targetName]) {
+            regionLayers[targetName].layer.setStyle(STYLE_DEFAULT);
+          }
+        }
+        mapIndex++;
+        mapLocked = false;
+        updateMapUI();
+      }, 1200);
+    }
+
+    // HUD Button Listeners
+    document.getElementById('btn-map-zoom-in').addEventListener('click', () => {
+      if (leafletMap) leafletMap.zoomIn();
+    });
+    document.getElementById('btn-map-zoom-out').addEventListener('click', () => {
+      if (leafletMap) leafletMap.zoomOut();
+    });
+    document.getElementById('btn-map-reset').addEventListener('click', () => {
+      if (leafletMap) leafletMap.flyTo(MAP_DEFAULT_CENTER, MAP_DEFAULT_ZOOM, { duration: 0.6 });
+    });
+
+    // =========================================================================
+    // MULTIPLE CHOICE QUIZ (ALL 15 EXACT QUESTIONS & ANSWERS)
+    // =========================================================================
+    const MC_QUESTIONS = [
+      {
+        q: 'How the Haitian revolution led to the Louisiana Purchase.',
+        correct: 'France realized they couldn’t keep their colonies in the Americas and needed money.',
+        distractors: [
+          'Haiti directly purchased the territory from Spain and gave it to the United States.',
+          'The United States promised to defend Haiti in exchange for New Orleans.',
+          'Britain forced France to sell the land to end the Haitian Revolution.'
+        ]
+      },
+      {
+        q: 'Who sold the Louisiana Purchase to the United States.',
+        correct: 'France',
+        distractors: ['Spain', 'Great Britain', 'Portugal']
+      },
+      {
+        q: 'What was price of the Louisiana Purchase',
+        correct: '$15 million',
+        distractors: ['$5 million', '$30 million', '$50 million']
+      },
+      {
+        q: 'When was the Louisiana Purchase',
+        correct: '1803',
+        distractors: ['1789', '1812', '1820']
+      },
+      {
+        q: 'Was this a relatively expensive or cheap price',
+        correct: 'Cheap as far as money goes',
+        distractors: [
+          'Very expensive compared to European land prices',
+          'Fair market value based on gold reserves',
+          'Impossible for the U.S. government to afford without taxes'
+        ]
+      },
+      {
+        q: 'How much did the country’s size increase as a result of the Louisiana Purchase.',
+        correct: 'Doubled',
+        distractors: ['Tripled', 'Increased by 25%', 'Increased by 50%']
+      },
+      {
+        q: 'What was ironic about Louisiana Purchase and its relationship to Haiti (a country established by a successful uprising by enslaved people).',
+        correct: 'It led to more places in the U.S. where slavery was practiced',
+        distractors: [
+          'It immediately abolished slavery in all western territories',
+          'It required the U.S. to return land to French planters',
+          'It banned American trade with the Caribbean permanently'
+        ]
+      },
+      {
+        q: 'What was the name of the expedition sent into the Louisiana Purchase.',
+        correct: 'Corps of Discovery',
+        distractors: [
+          'Continental Survey Team',
+          'Western Pioneers Brigade',
+          'Mississippi Exploration Force'
+        ]
+      },
+      {
+        q: 'Two ideas in Thomas Jefferson’s secret letter to Congress in re: to the Louisiana Purchase',
+        correct: 'Native Americans should give up their traditional lifestyles and people in the region needed to do business with the United States from then on',
+        distractors: [
+          'Native Americans should keep full control of the land and trade only with Spain',
+          'The territory should be turned into a national park and closed to settlers',
+          'French forts should be abandoned and Britain should govern the Mississippi River'
+        ]
+      },
+      {
+        q: 'The significance of Sacajawea and York being in the Corps of Discovery.',
+        correct: 'Her presence made the group seem less aggressive, less of a war party, despite being enslaved York was the first person of African descent to cross the continent.',
+        distractors: [
+          'They both served as official U.S. military generals during the expedition',
+          'They drew the first maps of Florida and the Caribbean islands',
+          'They negotiated the $15 million purchase price directly in Paris'
+        ]
+      },
+      {
+        q: 'The approximate dates and length of the Oregon Trail',
+        correct: '1840-1880, approximately 2,000 miles',
+        distractors: [
+          '1800-1820, approximately 500 miles',
+          '1860-1910, approximately 4,500 miles',
+          '1775-1805, approximately 1,000 miles'
+        ]
+      },
+      {
+        q: 'How dangerous was the Oregon Trail for the people who took it',
+        correct: '10% mortality rate (9/10 survived)',
+        distractors: [
+          '50% mortality rate (only half survived)',
+          '1% mortality rate (nearly everyone survived easily)',
+          '75% mortality rate (most wagons never arrived)'
+        ]
+      },
+      {
+        q: 'The number of Native American tribal lands the Oregon Trail traversed',
+        correct: '60',
+        distractors: ['12', '120', '25']
+      },
+      {
+        q: 'How did the popularity of the Oregon Trail mark a new era for the Native People’s land it crossed and ended up at?',
+        correct: 'Made it pretty clear that their land was being invaded and taken over.',
+        distractors: [
+          'Guaranteed permanent peace treaties and shared ownership forever',
+          'Slowed down American expansion into the Pacific Northwest',
+          'Led the U.S. government to close the trail to all new settlers'
+        ]
+      },
+      {
+        q: 'Did all the travelers on the Oregon Trail have the same experiences when they reached the Pacific Northwest.',
+        correct: 'No. Clearest example is how Oregon made laws that discriminated against African Americans.',
+        distractors: [
+          'Yes. Every settler received equal land and voting rights immediately.',
+          'Yes. Oregon welcomed all newcomers with identical legal protections.',
+          'No. Only European immigrants were allowed to farm the land.'
+        ]
+      }
+    ];
+
+    let mcQueue = [];
+    let mcIndex = 0;
+    let mcScore = 0;
+    let mcAnswered = false;
+
+    const mcQuestionEl = document.getElementById('mc-question-text');
+    const mcOptionsEl = document.getElementById('mc-options-container');
+    const mcProgressTextEl = document.getElementById('mc-progress-text');
+    const mcScoreTextEl = document.getElementById('mc-score-text');
+    const mcProgressBarEl = document.getElementById('mc-progress-bar');
+    const mcFeedbackEl = document.getElementById('mc-feedback');
+    const btnMcNext = document.getElementById('btn-mc-next');
+
+    function startMcQuiz() {
+      mcQueue = MC_QUESTIONS.slice();
+      mcIndex = 0;
+      mcScore = 0;
+      mcAnswered = false;
+      showScreen('screen-mc');
+      renderMcQuestion();
+    }
+
+    function renderMcQuestion() {
+      if (mcIndex >= mcQueue.length) {
+        showResults('mc', mcScore, mcQueue.length);
+        return;
+      }
+
+      mcAnswered = false;
+      const item = mcQueue[mcIndex];
+
+      mcProgressTextEl.textContent = `Question ${mcIndex + 1} of ${mcQueue.length}`;
+      mcScoreTextEl.textContent = String(mcScore);
+      mcProgressBarEl.style.width = `${((mcIndex + 1) / mcQueue.length) * 100}%`;
+      mcQuestionEl.textContent = `${mcIndex + 1}. ${item.q}`;
+      mcFeedbackEl.textContent = 'Select an answer above.';
+      mcFeedbackEl.className = 'text-sm font-semibold min-h-[24px] text-stone-600';
+      btnMcNext.classList.add('hidden');
+
+      const options = shuffleArray([item.correct, ...item.distractors]);
+      mcOptionsEl.innerHTML = '';
+
+      options.forEach((optText, idx) => {
+        const letter = String.fromCharCode(65 + idx);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className =
+          'mc-option w-full text-left px-4 py-3.5 rounded-2xl border border-warmborder bg-cream/60 hover:bg-cream hover:border-amberaccent/70 transition-all duration-150 flex items-start gap-3 cursor-pointer text-sm sm:text-base text-ink';
+        btn.innerHTML = `
+          <span class="shrink-0 w-7 h-7 rounded-lg bg-white border border-warmborder font-bold text-xs text-navy flex items-center justify-center mt-0.5">${letter}</span>
+          <span class="leading-snug">${optText}</span>
+        `;
+        btn.addEventListener('click', () => handleMcSelect(btn, optText, item.correct));
+        mcOptionsEl.appendChild(btn);
+      });
+    }
+
+    function handleMcSelect(clickedBtn, selectedText, correctText) {
+      if (mcAnswered) return;
+      mcAnswered = true;
+
+      const allBtns = Array.from(mcOptionsEl.querySelectorAll('.mc-option'));
+      allBtns.forEach((b) => {
+        b.disabled = true;
+        b.classList.remove('cursor-pointer', 'hover:bg-cream', 'hover:border-amberaccent/70');
+        b.classList.add('cursor-default');
+      });
+
+      if (selectedText === correctText) {
+        mcScore++;
+        mcScoreTextEl.textContent = String(mcScore);
+        clickedBtn.className =
+          'mc-option w-full text-left px-4 py-3.5 rounded-2xl border-2 border-emerald-600 bg-emerald-50 text-emerald-950 font-medium flex items-start gap-3 text-sm sm:text-base';
+        mcFeedbackEl.textContent = 'Correct!';
+        mcFeedbackEl.className = 'text-sm font-bold min-h-[24px] text-emerald-700';
+      } else {
+        clickedBtn.className =
+          'mc-option w-full text-left px-4 py-3.5 rounded-2xl border-2 border-rose-500 bg-rose-50 text-rose-950 font-medium flex items-start gap-3 text-sm sm:text-base';
+        mcFeedbackEl.textContent = 'Incorrect—check the highlighted green answer.';
+        mcFeedbackEl.className = 'text-sm font-bold min-h-[24px] text-rose-700';
+
+        // Highlight correct option
+        allBtns.forEach((b) => {
+          if (b.textContent.trim().endsWith(correctText)) {
+            b.className =
+              'mc-option w-full text-left px-4 py-3.5 rounded-2xl border-2 border-emerald-600 bg-emerald-50 text-emerald-950 font-medium flex items-start gap-3 text-sm sm:text-base';
+          }
+        });
+      }
+
+      btnMcNext.textContent =
+        mcIndex === mcQueue.length - 1 ? 'See Results →' : 'Next Question →';
+      btnMcNext.classList.remove('hidden');
+    }
+
+    btnMcNext.addEventListener('click', () => {
+      mcIndex++;
+      renderMcQuestion();
+    });
+
+    // =========================================================================
+    // GLOBAL NAVIGATION BUTTONS
+    // =========================================================================
+    document.getElementById('btn-start-map').addEventListener('click', startMapQuiz);
+    document.getElementById('btn-start-mc').addEventListener('click', startMcQuiz);
+
+    document.querySelectorAll('.btn-back-menu').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (mapTimeout) clearTimeout(mapTimeout);
+        showScreen('screen-menu');
+      });
+    });
+
+    document.getElementById('btn-play-again').addEventListener('click', () => {
+      if (lastQuizMode === 'map') startMapQuiz();
+      else startMcQuiz();
+    });
+  </script>
+</body>
+</html>
